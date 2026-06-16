@@ -30,7 +30,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"admin123\"\n}"
+              "raw": "{\n  \"email\": \"admin@qq.com\",\n  \"password\": \"admin123\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/auth/login",
@@ -75,11 +75,49 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/users",
+              "raw": "{{base_url}}/users?email=&name=&id=&managerId=&department=&role=",
               "host": ["{{base_url}}"],
-              "path": ["users"]
+              "path": ["users"],
+              "query": [
+                {
+                  "key": "email",
+                  "value": "",
+                  "description": "邮箱筛选（可选）",
+                  "disabled": true
+                },
+                {
+                  "key": "name",
+                  "value": "",
+                  "description": "姓名筛选（可选）",
+                  "disabled": true
+                },
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "用户ID筛选（可选）",
+                  "disabled": true
+                },
+                {
+                  "key": "managerId",
+                  "value": "",
+                  "description": "经理ID筛选（可选）",
+                  "disabled": true
+                },
+                {
+                  "key": "department",
+                  "value": "",
+                  "description": "部门筛选（可选）",
+                  "disabled": true
+                },
+                {
+                  "key": "role",
+                  "value": "",
+                  "description": "角色筛选（可选）",
+                  "disabled": true
+                }
+              ]
             },
-            "description": "获取所有用户列表（需要JWT认证）"
+            "description": "获取所有用户列表，支持多种筛选条件（需要JWT认证）"
           },
           "response": []
         },
@@ -109,14 +147,14 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"password123\",\n  \"name\": \"李四\",\n  \"role\": \"EMPLOYEE\",\n  \"department\": \"财务部门\",\n  \"managerId\": \"\"\n}"
+              "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"name\": \"李四\",\n  \"role\": \"EMPLOYEE\",\n  \"department\": \"财务部门\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/users",
               "host": ["{{base_url}}"],
               "path": ["users"]
             },
-            "description": "创建新用户"
+            "description": "创建新用户（密码默认为123456，首次登录需修改）"
           },
           "response": []
         },
@@ -132,14 +170,14 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"李四更新\",\n  \"department\": \"HR部门\"\n}"
+              "raw": "{\n  \"name\": \"李四更新\",\n  \"department\": \"HR部门\",\n  \"managerId\": \"\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/users/{{user_id}}",
               "host": ["{{base_url}}"],
               "path": ["users", "{{user_id}}"]
             },
-            "description": "更新用户信息"
+            "description": "更新用户信息（managerId可选）"
           },
           "response": []
         },
@@ -167,7 +205,7 @@
               "host": ["{{base_url}}"],
               "path": ["users", "subordinates", "{{manager_id}}"]
             },
-            "description": "获取某经理的所有下属"
+            "description": "获取某经理的所有下属（树形结构）"
           },
           "response": []
         },
@@ -203,22 +241,22 @@
                 {
                   "key": "type",
                   "value": "LEAVE",
-                  "description": "申请类型: LEAVE, EXPENSE, PURCHASE"
+                  "description": "申请类型: LEAVE, EXPENSE, PURCHASE（可选）"
                 },
                 {
                   "key": "status",
                   "value": "PENDING",
-                  "description": "状态: COMPLETED, PENDING, REJECTED, CANCELLED, IN_PROGRESS"
+                  "description": "状态: COMPLETED, PENDING, REJECTED, CANCELLED, IN_PROGRESS（可选）"
                 },
                 {
                   "key": "startDate",
                   "value": "2024-01-01",
-                  "description": "开始日期"
+                  "description": "开始日期（可选）"
                 },
                 {
                   "key": "endDate",
                   "value": "2024-12-31",
-                  "description": "结束日期"
+                  "description": "结束日期（可选）"
                 },
                 {
                   "key": "userId",
@@ -238,11 +276,71 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/approval/{{type}}/{{application_id}}",
+              "raw": "{{base_url}}/approval/{{application_id}}",
               "host": ["{{base_url}}"],
-              "path": ["approval", "{{type}}", "{{application_id}}"]
+              "path": ["approval", "{{application_id}}"]
             },
-            "description": "获取单个申请的审批详情\n\ntype: LEAVE, EXPENSE, PURCHASE"
+            "description": "获取单个申请的审批详情（只需application_id，自动识别类型）"
+          },
+          "response": []
+        },
+        {
+          "name": "Approve Application",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"同意申请\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/approval/{{application_id}}/approve",
+              "host": ["{{base_url}}"],
+              "path": ["approval", "{{application_id}}", "approve"]
+            },
+            "description": "同意审批申请（统一接口，支持所有类型：请假、报销、采购）"
+          },
+          "response": []
+        },
+        {
+          "name": "Reject Application",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"驳回理由\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/approval/{{application_id}}/reject",
+              "host": ["{{base_url}}"],
+              "path": ["approval", "{{application_id}}", "reject"]
+            },
+            "description": "拒绝审批申请（统一接口，支持所有类型：请假、报销、采购）"
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Application",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/approval/{{application_id}}/cancel",
+              "host": ["{{base_url}}"],
+              "path": ["approval", "{{application_id}}", "cancel"]
+            },
+            "description": "取消申请（仅申请人可操作，统一接口）"
           },
           "response": []
         }
@@ -301,66 +399,6 @@
             "description": "获取单个采购申请详情"
           },
           "response": []
-        },
-        {
-          "name": "Approve Purchase",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"comment\": \"同意采购\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/purchase/{{purchase_id}}/approve",
-              "host": ["{{base_url}}"],
-              "path": ["purchase", "{{purchase_id}}", "approve"]
-            },
-            "description": "批准采购申请"
-          },
-          "response": []
-        },
-        {
-          "name": "Reject Purchase",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"comment\": \"预算不足，驳回申请\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/purchase/{{purchase_id}}/reject",
-              "host": ["{{base_url}}"],
-              "path": ["purchase", "{{purchase_id}}", "reject"]
-            },
-            "description": "拒绝采购申请"
-          },
-          "response": []
-        },
-        {
-          "name": "Cancel Purchase",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/purchase/{{purchase_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["purchase", "{{purchase_id}}"]
-            },
-            "description": "取消采购申请"
-          },
-          "response": []
         }
       ]
     },
@@ -417,66 +455,6 @@
             "description": "获取单个报销申请详情"
           },
           "response": []
-        },
-        {
-          "name": "Approve Expense",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"comment\": \"同意报销\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/expense/{{expense_id}}/approve",
-              "host": ["{{base_url}}"],
-              "path": ["expense", "{{expense_id}}", "approve"]
-            },
-            "description": "批准报销申请"
-          },
-          "response": []
-        },
-        {
-          "name": "Reject Expense",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"comment\": \"票据不合规，驳回申请\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/expense/{{expense_id}}/reject",
-              "host": ["{{base_url}}"],
-              "path": ["expense", "{{expense_id}}", "reject"]
-            },
-            "description": "拒绝报销申请"
-          },
-          "response": []
-        },
-        {
-          "name": "Cancel Expense",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/expense/{{expense_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["expense", "{{expense_id}}"]
-            },
-            "description": "取消报销申请"
-          },
-          "response": []
         }
       ]
     },
@@ -531,66 +509,6 @@
               "path": ["leave", "{{leave_id}}"]
             },
             "description": "获取单个请假申请详情"
-          },
-          "response": []
-        },
-        {
-          "name": "Approve Leave",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"comment\": \"同意请假\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/leave/{{leave_id}}/approve",
-              "host": ["{{base_url}}"],
-              "path": ["leave", "{{leave_id}}", "approve"]
-            },
-            "description": "批准请假申请"
-          },
-          "response": []
-        },
-        {
-          "name": "Reject Leave",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"comment\": \"项目紧急，暂无法请假\"\n}"
-            },
-            "url": {
-              "raw": "{{base_url}}/leave/{{leave_id}}/reject",
-              "host": ["{{base_url}}"],
-              "path": ["leave", "{{leave_id}}", "reject"]
-            },
-            "description": "拒绝请假申请"
-          },
-          "response": []
-        },
-        {
-          "name": "Cancel Leave",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/leave/{{leave_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["leave", "{{leave_id}}"]
-            },
-            "description": "取消请假申请"
           },
           "response": []
         }
@@ -676,10 +594,6 @@
     {
       "key": "application_id",
       "value": ""
-    },
-    {
-      "key": "type",
-      "value": "LEAVE"
     },
     {
       "key": "department",

@@ -661,4 +661,451 @@ export class ApprovalService {
         return {};
     }
   }
+
+  async approve(id: string, currentUserId: string, currentUserRole: string, comment?: string) {
+    const { application, applicationType } = await this.findApplicationById(id);
+    
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    const status = application.status;
+    if (status === ApplicationStatus.COMPLETED || 
+        status === ApplicationStatus.REJECTED || 
+        (applicationType === ApplicationType.PURCHASE && status === PurchaseStatus.CANCELLED) ||
+        (applicationType !== ApplicationType.PURCHASE && status === ApplicationStatus.CANCELLED)) {
+      throw new ForbiddenException('Cannot approve a completed, rejected or cancelled application');
+    }
+
+    const canApprove = await this.canApprove(applicationType, application, currentUserId, currentUserRole);
+    if (!canApprove) {
+      throw new ForbiddenException('You are not authorized to approve this application');
+    }
+
+    await this.approvalRecordRepository.save({
+      applicationId: id,
+      applicationType,
+      approverId: currentUserId,
+      approverRole: currentUserRole as UserRole,
+      status: ApplicationStatus.APPROVED,
+      comment,
+      approvedAt: new Date(),
+    });
+
+    return this.processApproval(applicationType, application);
+  }
+
+  async reject(id: string, currentUserId: string, currentUserRole: string, comment?: string) {
+    const { application, applicationType } = await this.findApplicationById(id);
+    
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    const status = application.status;
+    if (status === ApplicationStatus.COMPLETED || 
+        status === ApplicationStatus.REJECTED || 
+        (applicationType === ApplicationType.PURCHASE && status === PurchaseStatus.CANCELLED) ||
+        (applicationType !== ApplicationType.PURCHASE && status === ApplicationStatus.CANCELLED)) {
+      throw new ForbiddenException('Cannot reject a completed, rejected or cancelled application');
+    }
+
+    const canApprove = await this.canApprove(applicationType, application, currentUserId, currentUserRole);
+    if (!canApprove) {
+      throw new ForbiddenException('You are not authorized to reject this application');
+    }
+
+    await this.approvalRecordRepository.save({
+      applicationId: id,
+      applicationType,
+      approverId: currentUserId,
+      approverRole: currentUserRole as UserRole,
+      status: ApplicationStatus.REJECTED,
+      comment,
+      approvedAt: new Date(),
+    });
+
+    return this.processRejection(applicationType, application);
+  }
+
+  async cancel(id: string, currentUserId: string) {
+    const { application, applicationType } = await this.findApplicationById(id);
+    
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    if (application.applicantId !== currentUserId) {
+      throw new ForbiddenException('Only the applicant can cancel this application');
+    }
+
+    const status = application.status;
+    if (status === ApplicationStatus.COMPLETED || status === ApplicationStatus.REJECTED) {
+      throw new ForbiddenException('Cannot cancel a completed or rejected application');
+    }
+
+    return this.processCancellation(applicationType, application);
+  }
+
+  private async findApplicationById(id: string): Promise<{ application: any; applicationType: ApplicationType }> {
+    let application: any;
+    let applicationType: ApplicationType;
+
+    application = await this.leaveRepository.findOne({
+      where: { id },
+      relations: { applicant: true },
+    });
+    if (application) {
+      applicationType = ApplicationType.LEAVE;
+    }
+
+    if (!application) {
+      application = await this.expenseRepository.findOne({
+        where: { id },
+        relations: { applicant: true },
+      });
+      if (application) {
+        applicationType = ApplicationType.EXPENSE;
+      }
+    }
+
+    if (!application) {
+      application = await this.purchaseRepository.findOne({
+        where: { id },
+        relations: { applicant: true },
+      });
+      if (application) {
+        applicationType = ApplicationType.PURCHASE;
+      }
+    }
+
+    return { application, applicationType };
+  }
+
+  private async canApprove(type: ApplicationType, application: any, approverId: string, approverRole: string): Promise<boolean> {
+    if (approverRole === UserRole.ADMIN || approverRole === UserRole.IT) {
+      return true;
+    }
+
+    const admin = await this.userRepository.findOne({ where: { email: 'admin@qq.com' } });
+    const applicant = await this.userRepository.findOne({ where: { id: application.applicantId } });
+    const approver = await this.userRepository.findOne({ where: { id: approverId } });
+
+    switch (type) {
+      case ApplicationType.LEAVE:
+        return this.canApproveLeave(application, applicant, approver, approverRole);
+      case ApplicationType.EXPENSE:
+        return this.canApproveExpense(application, applicant, approver, approverRole);
+      case ApplicationType.PURCHASE:
+        return this.canApprovePurchase(application, applicant, approver, approverRole);
+      default:
+        return false;
+    }
+  }
+
+  private async canApproveLeave(leave: LeaveApplication, applicant: User, approver: User, approverRole: string): Promise<boolean> {
+    if (approverRole === UserRole.MANAGER) {
+      if (applicant.managerId === approver.id && applicant.department === approver.department) {
+        const managerApprovals = await this.approvalRecordRepository.find({
+          where: {
+            applicationId: leave.id,
+            applicationType: ApplicationType.LEAVE,
+            approverRole: UserRole.MANAGER,
+            status: ApplicationStatus.APPROVED,
+          },
+        });
+        return managerApprovals.length === 0;
+      }
+      return false;
+    }
+
+    if (approverRole === UserRole.HR) {
+      const hrApprovals = await this.approvalRecordRepository.find({
+        where: {
+          applicationId: leave.id,
+          applicationType: ApplicationType.LEAVE,
+          approverRole: UserRole.HR,
+        },
+      });
+      const managerApproved = await this.approvalRecordRepository.findOne({
+        where: {
+          applicationId: leave.id,
+          applicationType: ApplicationType.LEAVE,
+          approverRole: UserRole.MANAGER,
+          status: ApplicationStatus.APPROVED,
+        },
+      });
+      return hrApprovals.length === 0 && managerApproved !== null;
+    }
+
+    return false;
+  }
+
+  private async canApproveExpense(expense: ExpenseApplication, applicant: User, approver: User, approverRole: string): Promise<boolean> {
+    const HIGH_AMOUNT_THRESHOLD = 1000;
+
+    if (approverRole === UserRole.MANAGER) {
+      if (applicant.managerId === approver.id && applicant.department === approver.department) {
+        const managerApprovals = await this.approvalRecordRepository.find({
+          where: {
+            applicationId: expense.id,
+            applicationType: ApplicationType.EXPENSE,
+            approverRole: UserRole.MANAGER,
+            status: ApplicationStatus.APPROVED,
+          },
+        });
+        return managerApprovals.length === 0;
+      }
+      return false;
+    }
+
+    if (approverRole === UserRole.DIRECTOR) {
+      const directorApprovals = await this.approvalRecordRepository.find({
+        where: {
+          applicationId: expense.id,
+          applicationType: ApplicationType.EXPENSE,
+          approverRole: UserRole.DIRECTOR,
+        },
+      });
+      const managerApproved = await this.approvalRecordRepository.findOne({
+        where: {
+          applicationId: expense.id,
+          applicationType: ApplicationType.EXPENSE,
+          approverRole: UserRole.MANAGER,
+          status: ApplicationStatus.APPROVED,
+        },
+      });
+      return directorApprovals.length === 0 && managerApproved !== null && expense.amount > HIGH_AMOUNT_THRESHOLD;
+    }
+
+    if (approverRole === UserRole.FINANCE) {
+      const financeApprovals = await this.approvalRecordRepository.find({
+        where: {
+          applicationId: expense.id,
+          applicationType: ApplicationType.EXPENSE,
+          approverRole: UserRole.FINANCE,
+        },
+      });
+
+      const managerApproved = await this.approvalRecordRepository.findOne({
+        where: {
+          applicationId: expense.id,
+          applicationType: ApplicationType.EXPENSE,
+          approverRole: UserRole.MANAGER,
+          status: ApplicationStatus.APPROVED,
+        },
+      });
+
+      if (expense.amount > HIGH_AMOUNT_THRESHOLD) {
+        const directorApproved = await this.approvalRecordRepository.findOne({
+          where: {
+            applicationId: expense.id,
+            applicationType: ApplicationType.EXPENSE,
+            approverRole: UserRole.DIRECTOR,
+            status: ApplicationStatus.APPROVED,
+          },
+        });
+        return financeApprovals.length === 0 && managerApproved !== null && directorApproved !== null;
+      }
+
+      return financeApprovals.length === 0 && managerApproved !== null;
+    }
+
+    return false;
+  }
+
+  private async canApprovePurchase(purchase: PurchaseApplication, applicant: User, approver: User, approverRole: string): Promise<boolean> {
+    if (approverRole === UserRole.MANAGER) {
+      if (purchase.status === PurchaseStatus.DEPARTMENT_REVIEW) {
+        return applicant.managerId === approver.id && applicant.department === approver.department;
+      }
+      return false;
+    }
+
+    if (approverRole === UserRole.PURCHASING) {
+      return purchase.status === PurchaseStatus.PURCHASING_REVIEW;
+    }
+
+    if (approverRole === UserRole.DIRECTOR) {
+      return purchase.status === PurchaseStatus.DIRECTOR_REVIEW;
+    }
+
+    if (approverRole === UserRole.CEO) {
+      return purchase.status === PurchaseStatus.CEO_REVIEW;
+    }
+
+    if (approverRole === UserRole.FINANCE) {
+      return purchase.status === PurchaseStatus.FINANCE_REVIEW;
+    }
+
+    return false;
+  }
+
+  private async processApproval(type: ApplicationType, application: any): Promise<any> {
+    switch (type) {
+      case ApplicationType.LEAVE:
+        return this.processLeaveApproval(application);
+      case ApplicationType.EXPENSE:
+        return this.processExpenseApproval(application);
+      case ApplicationType.PURCHASE:
+        return this.processPurchaseApproval(application);
+      default:
+        return application;
+    }
+  }
+
+  private async processLeaveApproval(leave: LeaveApplication): Promise<LeaveApplication> {
+    const managerApproved = await this.approvalRecordRepository.findOne({
+      where: {
+        applicationId: leave.id,
+        applicationType: ApplicationType.LEAVE,
+        approverRole: UserRole.MANAGER,
+        status: ApplicationStatus.APPROVED,
+      },
+    });
+
+    const hrApproved = await this.approvalRecordRepository.findOne({
+      where: {
+        applicationId: leave.id,
+        applicationType: ApplicationType.LEAVE,
+        approverRole: UserRole.HR,
+        status: ApplicationStatus.APPROVED,
+      },
+    });
+
+    if (managerApproved && hrApproved) {
+      leave.status = ApplicationStatus.COMPLETED;
+    } else if (managerApproved) {
+      leave.status = ApplicationStatus.APPROVED;
+    }
+
+    leave.updatedAt = new Date();
+    return this.leaveRepository.save(leave);
+  }
+
+  private async processExpenseApproval(expense: ExpenseApplication): Promise<ExpenseApplication> {
+    const HIGH_AMOUNT_THRESHOLD = 1000;
+
+    const managerApproved = await this.approvalRecordRepository.findOne({
+      where: {
+        applicationId: expense.id,
+        applicationType: ApplicationType.EXPENSE,
+        approverRole: UserRole.MANAGER,
+        status: ApplicationStatus.APPROVED,
+      },
+    });
+
+    const directorApproved = await this.approvalRecordRepository.findOne({
+      where: {
+        applicationId: expense.id,
+        applicationType: ApplicationType.EXPENSE,
+        approverRole: UserRole.DIRECTOR,
+        status: ApplicationStatus.APPROVED,
+      },
+    });
+
+    const financeApproved = await this.approvalRecordRepository.findOne({
+      where: {
+        applicationId: expense.id,
+        applicationType: ApplicationType.EXPENSE,
+        approverRole: UserRole.FINANCE,
+        status: ApplicationStatus.APPROVED,
+      },
+    });
+
+    if (financeApproved) {
+      expense.status = ApplicationStatus.COMPLETED;
+    } else if (directorApproved && expense.amount > HIGH_AMOUNT_THRESHOLD) {
+      expense.status = ApplicationStatus.APPROVED;
+    } else if (managerApproved && expense.amount <= HIGH_AMOUNT_THRESHOLD) {
+      expense.status = ApplicationStatus.APPROVED;
+    } else if (managerApproved) {
+      expense.status = ApplicationStatus.APPROVED;
+    }
+
+    expense.updatedAt = new Date();
+    return this.expenseRepository.save(expense);
+  }
+
+  private async processPurchaseApproval(purchase: PurchaseApplication): Promise<PurchaseApplication> {
+    const LOW_AMOUNT_THRESHOLD = 5000;
+    const HIGH_AMOUNT_THRESHOLD = 50000;
+
+    switch (purchase.status) {
+      case PurchaseStatus.DEPARTMENT_REVIEW:
+        purchase.status = PurchaseStatus.PURCHASING_REVIEW;
+        break;
+
+      case PurchaseStatus.PURCHASING_REVIEW:
+        if (purchase.amount <= LOW_AMOUNT_THRESHOLD) {
+          purchase.status = PurchaseStatus.FINANCE_REVIEW;
+        } else {
+          purchase.status = PurchaseStatus.DIRECTOR_REVIEW;
+        }
+        break;
+
+      case PurchaseStatus.DIRECTOR_REVIEW:
+        if (purchase.amount > HIGH_AMOUNT_THRESHOLD) {
+          purchase.status = PurchaseStatus.CEO_REVIEW;
+        } else {
+          purchase.status = PurchaseStatus.FINANCE_REVIEW;
+        }
+        break;
+
+      case PurchaseStatus.CEO_REVIEW:
+        purchase.status = PurchaseStatus.FINANCE_REVIEW;
+        break;
+
+      case PurchaseStatus.FINANCE_REVIEW:
+        purchase.status = PurchaseStatus.COMPLETED;
+        purchase.poNumber = this.generatePONumber();
+        break;
+    }
+
+    purchase.updatedAt = new Date();
+    return this.purchaseRepository.save(purchase);
+  }
+
+  private async processRejection(type: ApplicationType, application: any): Promise<any> {
+    const status = type === ApplicationType.PURCHASE ? PurchaseStatus.REJECTED : ApplicationStatus.REJECTED;
+    application.status = status;
+    application.updatedAt = new Date();
+
+    switch (type) {
+      case ApplicationType.LEAVE:
+        return this.leaveRepository.save(application);
+      case ApplicationType.EXPENSE:
+        return this.expenseRepository.save(application);
+      case ApplicationType.PURCHASE:
+        return this.purchaseRepository.save(application);
+      default:
+        return application;
+    }
+  }
+
+  private async processCancellation(type: ApplicationType, application: any): Promise<any> {
+    const status = type === ApplicationType.PURCHASE ? PurchaseStatus.CANCELLED : ApplicationStatus.CANCELLED;
+    application.status = status;
+    application.updatedAt = new Date();
+
+    switch (type) {
+      case ApplicationType.LEAVE:
+        return this.leaveRepository.save(application);
+      case ApplicationType.EXPENSE:
+        return this.expenseRepository.save(application);
+      case ApplicationType.PURCHASE:
+        return this.purchaseRepository.save(application);
+      default:
+        return application;
+    }
+  }
+
+  private generatePONumber(): string {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+    return `PO${year}${month}${day}${random}`;
+  }
 }

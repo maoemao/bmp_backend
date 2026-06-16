@@ -1,0 +1,209 @@
+[
+    {
+        "id": "6b91def4-a793-4f9a-948a-77c47625f9ea",
+        "email": "admin@qq.com",
+        "name": "系统管理员",
+        "role": "ADMIN",
+        "department": "IT部门",
+        "managerId": null,
+        "needPasswordChange": false
+    },
+    {
+        "id": "aa5db318-8e5d-4864-aad3-2df7adc362bd",
+        "email": "ceo@company.com",
+        "name": "张CEO",
+        "role": "CEO",
+        "department": "header部门",
+        "managerId": null,
+        "needPasswordChange": true
+    },
+    {
+        "id": "5771ed20-22dc-4499-91a3-6ef7ff2fa9e5",
+        "email": "director@company.com",
+        "name": "李总监",
+        "role": "DIRECTOR",
+        "department": "header部门",
+        "managerId": "aa5db318-8e5d-4864-aad3-2df7adc362bd",
+        "needPasswordChange": true
+    },
+    {
+        "id": "ef58572a-da4b-4052-8d27-870e1ff566f6",
+        "email": "it_manager@company.com",
+        "name": "IT王经理",
+        "role": "MANAGER",
+        "department": "IT部门",
+        "managerId": "5771ed20-22dc-4499-91a3-6ef7ff2fa9e5",
+        "needPasswordChange": true
+    },
+    {
+        "id": "efad5962-2af5-41a1-a5e9-dd7fd4872c30",
+        "email": "it_staff1@company.com",
+        "name": "IT员工1",
+        "role": "EMPLOYEE",
+        "department": "IT部门",
+        "managerId": "ef58572a-da4b-4052-8d27-870e1ff566f6",
+        "needPasswordChange": true
+    },
+    {
+        "id": "4450b699-42b8-4c23-a158-e1ccde7d5436",
+        "email": "it_staff2@company.com",
+        "name": "IT员工2",
+        "role": "EMPLOYEE",
+        "department": "IT部门",
+        "managerId": "ef58572a-da4b-4052-8d27-870e1ff566f6",
+        "needPasswordChange": true
+    },
+    {
+        "id": "8663e3b6-f72e-4414-bcab-6644942dc42a",
+        "email": "it_staff3@company.com",
+        "name": "IT员工3",
+        "role": "EMPLOYEE",
+        "department": "IT部门",
+        "managerId": "ef58572a-da4b-4052-8d27-870e1ff566f6",
+        "needPasswordChange": true
+    },
+    {
+        "id": "d605b30f-a691-4fb6-b9ce-09092095ed90",
+        "email": "hr_manager@company.com",
+        "name": "HR刘经理",
+        "role": "MANAGER",
+        "department": "HR部门",
+        "managerId": "5771ed20-22dc-4499-91a3-6ef7ff2fa9e5",
+        "needPasswordChange": true
+    },
+    {
+        "id": "0a88616d-bb14-4cf2-8be8-9a3e4bfc982a",
+        "email": "hr_staff1@company.com",
+        "name": "HR员工1",
+        "role": "EMPLOYEE",
+        "department": "HR部门",
+        "managerId": "d605b30f-a691-4fb6-b9ce-09092095ed90",
+        "needPasswordChange": true
+    },
+    {
+        "id": "4e46308e-e66a-4123-aa03-fdc37cef16f6",
+        "email": "hr_staff2@company.com",
+        "name": "HR员工2",
+        "role": "EMPLOYEE",
+        "department": "HR部门",
+        "managerId": "d605b30f-a691-4fb6-b9ce-09092095ed90",
+        "needPasswordChange": true
+    },
+    {
+        "id": "4e33985d-9a83-448c-8c2e-2b29e9d4af59",
+        "email": "hr_staff3@company.com",
+        "name": "HR员工3",
+        "role": "EMPLOYEE",
+        "department": "HR部门",
+        "managerId": "d605b30f-a691-4fb6-b9ce-09092095ed90",
+        "needPasswordChange": true
+    },
+    {
+        "id": "8bef446d-5ae5-461c-9aee-f75b148031c4",
+        "email": "purchase_manager@company.com",
+        "name": "采购陈经理",
+        "role": "MANAGER",
+        "department": "采购部门",
+        "managerId": "5771ed20-22dc-4499-91a3-6ef7ff2fa9e5",
+        "needPasswordChange": true
+    },
+    {
+        "id": "705e92fb-3c6d-4a81-aa28-641379dac2b4",
+        "email": "purchase_staff1@company.com",
+        "name": "采购员工1",
+        "role": "EMPLOYEE",
+        "department": "采购部门",
+        "managerId": "8bef446d-5ae5-461c-9aee-f75b148031c4",
+        "needPasswordChange": true
+    },
+    {
+        "id": "bff7860e-f991-4029-ac2c-d67f0ca29805",
+        "email": "purchase_staff2@company.com",
+        "name": "采购员工2",
+        "role": "EMPLOYEE",
+        "department": "采购部门",
+        "managerId": "8bef446d-5ae5-461c-9aee-f75b148031c4",
+        "needPasswordChange": true
+    },
+    {
+        "id": "bc67357d-a743-4127-b75f-e39d433a25e4",
+        "email": "purchase_staff3@company.com",
+        "name": "采购员工3",
+        "role": "EMPLOYEE",
+        "department": "采购部门",
+        "managerId": "8bef446d-5ae5-461c-9aee-f75b148031c4",
+        "needPasswordChange": true
+    },
+    {
+        "id": "d76750e3-cf8d-4ce8-bc77-57bf21f7b442",
+        "email": "finance_manager@company.com",
+        "name": "财务赵经理",
+        "role": "MANAGER",
+        "department": "财务部门",
+        "managerId": "5771ed20-22dc-4499-91a3-6ef7ff2fa9e5",
+        "needPasswordChange": true
+    },
+    {
+        "id": "fa9f3a6c-ed5e-4998-af47-77435503faff",
+        "email": "finance_staff1@company.com",
+        "name": "财务员工1",
+        "role": "EMPLOYEE",
+        "department": "财务部门",
+        "managerId": "d76750e3-cf8d-4ce8-bc77-57bf21f7b442",
+        "needPasswordChange": true
+    },
+    {
+        "id": "0e910b98-1644-40b2-8b59-2ef58e97fe92",
+        "email": "finance_staff2@company.com",
+        "name": "财务员工2",
+        "role": "EMPLOYEE",
+        "department": "财务部门",
+        "managerId": "d76750e3-cf8d-4ce8-bc77-57bf21f7b442",
+        "needPasswordChange": true
+    },
+    {
+        "id": "1b5a2b7a-2f63-4828-9b3b-019b4f95ee42",
+        "email": "finance_staff3@company.com",
+        "name": "财务员工3",
+        "role": "EMPLOYEE",
+        "department": "财务部门",
+        "managerId": "d76750e3-cf8d-4ce8-bc77-57bf21f7b442",
+        "needPasswordChange": true
+    },
+    {
+        "id": "82f7a769-69fb-4ed6-90ec-13d9ddd1813b",
+        "email": "general_manager@company.com",
+        "name": "普通部门周经理",
+        "role": "MANAGER",
+        "department": "普通员工部门",
+        "managerId": "5771ed20-22dc-4499-91a3-6ef7ff2fa9e5",
+        "needPasswordChange": true
+    },
+    {
+        "id": "b6d275d7-f877-4388-8562-aec7196ee3e6",
+        "email": "general_staff1@company.com",
+        "name": "普通员工1",
+        "role": "EMPLOYEE",
+        "department": "普通员工部门",
+        "managerId": "82f7a769-69fb-4ed6-90ec-13d9ddd1813b",
+        "needPasswordChange": true
+    },
+    {
+        "id": "f70cb6e9-2b34-46b9-b4c8-1fab4acf90f8",
+        "email": "general_staff2@company.com",
+        "name": "普通员工2",
+        "role": "EMPLOYEE",
+        "department": "普通员工部门",
+        "managerId": "82f7a769-69fb-4ed6-90ec-13d9ddd1813b",
+        "needPasswordChange": true
+    },
+    {
+        "id": "a9b54148-0f8c-449d-bc17-b31b605c17ab",
+        "email": "general_staff3@company.com",
+        "name": "普通员工3",
+        "role": "EMPLOYEE",
+        "department": "普通员工部门",
+        "managerId": "82f7a769-69fb-4ed6-90ec-13d9ddd1813b",
+        "needPasswordChange": true
+    }
+]
